@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Fedcorp – Menu Lateral de Atalhos
- * Description: Barra lateral fixa com ícones (estilo "atalhos de serviços"). No celular vira uma barra inferior rolável.
- * Version:     1.3.0
+ * Description: Barra lateral fixa com ícones (estilo "atalhos de serviços") e item "Portais Fedcorp" no menu do cabeçalho. No celular a barra vira inferior rolável.
+ * Version:     1.4.0
  * Author:      Grupo Fedcorp
  *
  * Instalação: copiar este arquivo para wp-content/mu-plugins/ (criar a pasta se não existir).
@@ -19,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *    'url'   : caminho no site (começando com /) ou link completo
  *    'label' : texto que aparece ao passar o mouse
  *    'icon'  : nome de um ícone definido em fedcorp_menu_lateral_icone()
+ *    'portal': (opcional) nome exibido no menu superior "Portais Fedcorp"; sem essa chave o item fica só na barra lateral
  * ------------------------------------------------------------------ */
 function fedcorp_menu_lateral_itens() {
 	$itens = array(
@@ -26,11 +27,11 @@ function fedcorp_menu_lateral_itens() {
 		array( 'url' => '/area-restrita/',                                       'label' => 'Área Restrita',                            'icon' => 'lock-user' ),
 
 		// --- Plataformas (abrem em nova aba) — opções 3 a 7 ---
-		array( 'url' => 'https://incendiofedcorp.com.br/login',                  'label' => 'Plataforma de Incêndio Locação',           'icon' => 'flame' ),
-		array( 'url' => 'https://fedcorp.store/login',                           'label' => 'Plataforma Comercial',                     'icon' => 'store' ),
-		array( 'url' => 'https://multicalculofedcorp.com.br/',                   'label' => 'Multicálculo de Condomínio',               'icon' => 'calculator' ),
-		array( 'url' => 'https://plataforma.web.segimob.com/auth/login/E04BC0B1-109E-495F-893E-0F3AD5AF2D16', 'label' => 'Cálculo de Seguro Fiança', 'icon' => 'key-percent' ),
-		array( 'url' => 'https://sinistro.grupofedcorp.com.br/#login',           'label' => 'Sinistros Fedcorp',                        'icon' => 'alert-doc' ),
+		array( 'url' => 'https://incendiofedcorp.com.br/login',                  'label' => 'Plataforma de Incêndio Locação',           'icon' => 'flame',      'portal' => 'Plataforma de Incêndio Locação' ),
+		array( 'url' => 'https://fedcorp.store/login',                           'label' => 'Plataforma Comercial',                     'icon' => 'store',      'portal' => 'Plataforma Comercial' ),
+		array( 'url' => 'https://multicalculofedcorp.com.br/',                   'label' => 'Multicálculo de Condomínio',               'icon' => 'calculator', 'portal' => 'Multicálculo de Condomínio' ),
+		array( 'url' => 'https://plataforma.web.segimob.com/auth/login/E04BC0B1-109E-495F-893E-0F3AD5AF2D16', 'label' => 'Cálculo de Seguro Fiança', 'icon' => 'key-percent', 'portal' => 'Seguro Fiança' ),
+		array( 'url' => 'https://sinistro.grupofedcorp.com.br/#login',           'label' => 'Sinistros Fedcorp',                        'icon' => 'alert-doc',  'portal' => 'Plataforma de Sinistros' ),
 
 		/* ============================================================
 		 * BOTÕES RESERVA — para ativar um, apague as duas barras "//"
@@ -261,4 +262,70 @@ function fedcorp_menu_lateral_css() {
 @media print{ .fc-rail{ display:none !important; } }
 </style>
 	<?php
+}
+
+/* ------------------------------------------------------------------
+ * 5) MENU SUPERIOR — item "Portais Fedcorp" com submenu
+ *    Inserido por código no menu "Fedcorp" do WordPress (usado pelo
+ *    cabeçalho do Elementor), depois de "Fale Conosco". Os links são
+ *    os mesmos da barra lateral (itens com a chave 'portal').
+ * ------------------------------------------------------------------ */
+if ( ! defined( 'FEDCORP_PORTAIS_MENU' ) ) {
+	define( 'FEDCORP_PORTAIS_MENU', 'fedcorp' ); // slug do menu do WordPress
+}
+if ( ! defined( 'FEDCORP_PORTAIS_TITULO' ) ) {
+	define( 'FEDCORP_PORTAIS_TITULO', 'Portais Fedcorp' );
+}
+
+add_filter( 'wp_get_nav_menu_items', 'fedcorp_portais_menu_itens', 20, 2 );
+function fedcorp_portais_menu_itens( $items, $menu ) {
+	if ( is_admin() || ! is_object( $menu ) || FEDCORP_PORTAIS_MENU !== $menu->slug || ! is_array( $items ) ) {
+		return $items;
+	}
+	$portais = array_filter( fedcorp_menu_lateral_itens(), function ( $i ) {
+		return empty( $i['divisor'] ) && ! empty( $i['portal'] ) && '' !== trim( (string) $i['url'] );
+	} );
+	if ( empty( $portais ) ) {
+		return $items;
+	}
+	$ordem = 0;
+	foreach ( $items as $it ) {
+		$ordem = max( $ordem, (int) $it->menu_order );
+	}
+	$pai_id = 9900000; // IDs altos para não colidir com itens reais
+	$items[] = fedcorp_portais_menu_item( $pai_id, 0, FEDCORP_PORTAIS_TITULO, '#', ++$ordem, array( 'fc-portais' ) );
+	$n = 0;
+	foreach ( $portais as $p ) {
+		$externo = (bool) preg_match( '#^https?://#i', $p['url'] );
+		$items[]  = fedcorp_portais_menu_item( $pai_id + ( ++$n ), $pai_id, $p['portal'], $externo ? $p['url'] : home_url( $p['url'] ), ++$ordem, array( 'fc-portais__item' ), $externo );
+	}
+	return $items;
+}
+
+function fedcorp_portais_menu_item( $id, $pai, $titulo, $url, $ordem, $classes = array(), $nova_aba = false ) {
+	$i                   = new stdClass();
+	$i->ID               = $id;
+	$i->db_id            = $id;
+	$i->menu_item_parent = $pai;
+	$i->object_id        = $id;
+	$i->object           = 'custom';
+	$i->type             = 'custom';
+	$i->type_label       = 'Link personalizado';
+	$i->title            = $titulo;
+	$i->post_title       = $titulo;
+	$i->post_name        = sanitize_title( $titulo );
+	$i->post_type        = 'nav_menu_item';
+	$i->post_status      = 'publish';
+	$i->post_parent      = 0;
+	$i->url              = $url;
+	$i->target           = $nova_aba ? '_blank' : '';
+	$i->attr_title       = $nova_aba ? $titulo . ' (abre em nova aba)' : '';
+	$i->description      = '';
+	$i->classes          = array_merge( array( '', 'menu-item', 'menu-item-type-custom', 'menu-item-object-custom' ), $classes );
+	$i->xfn              = $nova_aba ? 'noopener' : '';
+	$i->menu_order       = $ordem;
+	$i->current          = false;
+	$i->current_item_ancestor = false;
+	$i->current_item_parent   = false;
+	return $i;
 }

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Fedcorp – Seguradoras Parceiras
  * Description: Seção de seguradoras parceiras (carrossel de logos coloridos). Use o shortcode [fedcorp_parceiros] em qualquer página.
- * Version:     1.1.0
+ * Version:     1.2.0
  * Author:      Grupo Fedcorp
  *
  * Instalação:
@@ -21,6 +21,47 @@
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
+}
+
+/* ------------------------------------------------------------------
+ * 0) SEÇÃO DESATIVADA (10/12/2026)
+ *    A pedido da Fedcorp, a seção "Seguradoras parceiras" foi retirada
+ *    do site. Para reativar, mude a constante abaixo para false.
+ *    Enquanto estiver true: o shortcode não imprime nada e o contêiner
+ *    do Elementor que só contém o shortcode é removido na renderização
+ *    (assim a seção some mesmo que ainda exista no editor).
+ * ------------------------------------------------------------------ */
+if ( ! defined( 'FEDCORP_PARCEIROS_DESATIVADO' ) ) {
+	define( 'FEDCORP_PARCEIROS_DESATIVADO', true );
+}
+
+add_filter( 'elementor/frontend/builder_content_data', 'fedcorp_parceiros_remover_secao', 10, 2 );
+function fedcorp_parceiros_remover_secao( $data, $post_id ) {
+	if ( ! FEDCORP_PARCEIROS_DESATIVADO || ! is_array( $data ) ) {
+		return $data;
+	}
+	return array_values( array_filter( $data, function ( $el ) {
+		return ! fedcorp_parceiros_elemento_so_shortcode( $el );
+	} ) );
+}
+/** Verdadeiro se o elemento (e seus filhos) contiver apenas o widget de shortcode [fedcorp_parceiros]. */
+function fedcorp_parceiros_elemento_so_shortcode( $el ) {
+	if ( ! is_array( $el ) ) {
+		return false;
+	}
+	if ( isset( $el['widgetType'] ) && 'shortcode' === $el['widgetType'] ) {
+		$sc = isset( $el['settings']['shortcode'] ) ? (string) $el['settings']['shortcode'] : '';
+		return false !== strpos( $sc, '[fedcorp_parceiros' );
+	}
+	if ( isset( $el['widgetType'] ) || empty( $el['elements'] ) ) {
+		return false;
+	}
+	foreach ( $el['elements'] as $filho ) {
+		if ( ! fedcorp_parceiros_elemento_so_shortcode( $filho ) ) {
+			return false;
+		}
+	}
+	return true;
 }
 
 /* ------------------------------------------------------------------
@@ -87,6 +128,9 @@ function fedcorp_parceiros_card( $p, $oculto = false ) {
  * ------------------------------------------------------------------ */
 add_shortcode( 'fedcorp_parceiros', 'fedcorp_parceiros_shortcode' );
 function fedcorp_parceiros_shortcode( $atts ) {
+	if ( FEDCORP_PARCEIROS_DESATIVADO ) {
+		return '';
+	}
 	$a = shortcode_atts(
 		array(
 			'titulo'    => 'Seguradoras parceiras',
