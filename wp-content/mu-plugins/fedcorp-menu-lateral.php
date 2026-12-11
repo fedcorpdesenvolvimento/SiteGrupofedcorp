@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Fedcorp – Menu Lateral de Atalhos
  * Description: Barra lateral fixa com ícones (estilo "atalhos de serviços") e item "Portais Fedcorp" no menu do cabeçalho. No celular a barra vira inferior rolável.
- * Version:     1.4.0
+ * Version:     1.5.0
  * Author:      Grupo Fedcorp
  *
  * Instalação: copiar este arquivo para wp-content/mu-plugins/ (criar a pasta se não existir).
@@ -59,6 +59,13 @@ function fedcorp_menu_lateral_itens() {
 if ( ! defined( 'FEDCORP_MENU_LADO' ) ) {
 	define( 'FEDCORP_MENU_LADO', 'esquerda' );
 }
+/* Como mostrar o nome de cada portal ao lado do ícone:
+ *   'sempre' = ícone + nome sempre visíveis (recomendado)
+ *   'hover'  = só ícones; ao passar o mouse na barra, todos os nomes aparecem
+ *   'balao'  = só ícones; o nome aparece em um balão, um por vez (comportamento antigo) */
+if ( ! defined( 'FEDCORP_MENU_ROTULOS' ) ) {
+	define( 'FEDCORP_MENU_ROTULOS', 'hover' );
+}
 
 /* ------------------------------------------------------------------
  * 2) ÍCONES — SVG em linha (traço), herdam a cor via currentColor
@@ -114,6 +121,8 @@ function fedcorp_menu_lateral_render() {
 	}
 	$atual = fedcorp_menu_lateral_url_atual();
 	$lado  = ( 'direita' === FEDCORP_MENU_LADO ) ? 'fc-rail--direita' : 'fc-rail--esquerda';
+	$modo  = in_array( FEDCORP_MENU_ROTULOS, array( 'sempre', 'hover', 'balao' ), true ) ? FEDCORP_MENU_ROTULOS : 'sempre';
+	$lado .= ' fc-rail--rotulos-' . $modo;
 
 	$itens = fedcorp_menu_lateral_itens();
 	$total = count( array_filter( $itens, function ( $i ) { return empty( $i['divisor'] ); } ) );
@@ -128,7 +137,7 @@ function fedcorp_menu_lateral_render() {
 		// Item ainda sem link: botão desativado com aviso "em breve"
 		if ( '' === trim( (string) $item['url'] ) ) {
 			printf(
-				'<li class="fc-rail__item is-em-breve"><span class="fc-rail__link" role="link" aria-disabled="true" tabindex="0" aria-label="%1$s (em breve)">%2$s<span class="fc-rail__label" aria-hidden="true">%3$s <em>em breve</em></span></span></li>',
+				'<li class="fc-rail__item is-em-breve"><span class="fc-rail__link" role="link" aria-disabled="true" tabindex="0" aria-label="%1$s (em breve)"><span class="fc-rail__icone">%2$s</span><span class="fc-rail__label" aria-hidden="true">%3$s <em>em breve</em></span></span></li>',
 				esc_attr( $item['label'] ),
 				fedcorp_menu_lateral_icone( $item['icon'] ),
 				esc_html( $item['label'] )
@@ -140,7 +149,7 @@ function fedcorp_menu_lateral_render() {
 		$path    = $externo ? '' : trailingslashit( wp_parse_url( $href, PHP_URL_PATH ) ?: '/' );
 		$ativo   = ( ! $externo && $path === $atual );
 		printf(
-			'<li class="fc-rail__item%1$s"><a class="fc-rail__link" href="%2$s"%3$s%4$s aria-label="%5$s">%6$s<span class="fc-rail__label" aria-hidden="true">%7$s</span></a></li>',
+			'<li class="fc-rail__item%1$s"><a class="fc-rail__link" href="%2$s"%3$s%4$s aria-label="%5$s"><span class="fc-rail__icone">%6$s</span><span class="fc-rail__label" aria-hidden="true">%7$s</span></a></li>',
 			( $ativo ? ' is-ativo' : '' ) . ( $externo ? ' is-externo' : '' ),
 			esc_url( $href ),
 			$ativo ? ' aria-current="page"' : '',
@@ -259,6 +268,58 @@ function fedcorp_menu_lateral_css() {
 	.fc-rail__link, .fc-rail__label{ transition:none; }
 	.fc-rail__link:hover, .fc-rail__link:focus-visible{ transform:none; }
 }
+/* ---- Rótulos: ícone + nome ---- */
+.fc-rail__icone{ flex:0 0 var(--fc-tam); width:var(--fc-tam); height:var(--fc-tam); display:grid; place-items:center; }
+.fc-rail__link{ width:auto; min-width:var(--fc-tam); justify-content:flex-start; padding:0; }
+.fc-rail--rotulos-sempre .fc-rail__link{ padding-right:12px; gap:4px; }
+.fc-rail--rotulos-sempre .fc-rail__label,
+.fc-rail--rotulos-hover .fc-rail__label{
+	position:static; transform:none; opacity:1; visibility:visible;
+	background:none; box-shadow:none; padding:0; color:inherit; font-size:13.5px;
+}
+.fc-rail--rotulos-sempre .fc-rail__label::before,
+.fc-rail--rotulos-hover .fc-rail__label::before{ display:none; }
+.fc-rail--rotulos-sempre .fc-rail__link:hover,
+.fc-rail--rotulos-sempre .fc-rail__link:focus-visible,
+.fc-rail--rotulos-hover .fc-rail__link:hover,
+.fc-rail--rotulos-hover .fc-rail__link:focus-visible{ transform:none; }
+.fc-rail--rotulos-sempre.fc-rail--esquerda, .fc-rail--rotulos-hover.fc-rail--esquerda{ left:10px; }
+/* modo hover: nomes escondidos até o mouse encostar na barra; aberta, a barra fica mais transparente */
+.fc-rail--rotulos-hover .fc-rail__label{ display:none; }
+.fc-rail--rotulos-hover .fc-rail__lista{ transition:background-color .2s ease; }
+.fc-rail--rotulos-hover:hover .fc-rail__lista, .fc-rail--rotulos-hover:focus-within .fc-rail__lista{ background:rgba(0,64,119,.62); }
+.fc-rail--rotulos-hover:hover .fc-rail__link, .fc-rail--rotulos-hover:focus-within .fc-rail__link{ background:rgba(0,45,84,.35); }
+.fc-rail--rotulos-hover:hover .fc-rail__link:hover, .fc-rail--rotulos-hover:focus-within .fc-rail__link:focus-visible{ background:rgba(0,45,84,.7); }
+.fc-rail--rotulos-hover:hover .fc-rail__item.is-ativo .fc-rail__link{ background:var(--fc-amarelo); }
+.fc-rail--rotulos-hover:hover .fc-rail__label, .fc-rail--rotulos-hover:focus-within .fc-rail__label{ text-shadow:0 1px 2px rgba(0,30,60,.5); }
+.fc-rail--rotulos-hover:hover .fc-rail__label, .fc-rail--rotulos-hover:focus-within .fc-rail__label{ display:inline; }
+.fc-rail--rotulos-hover:hover .fc-rail__link, .fc-rail--rotulos-hover:focus-within .fc-rail__link{ padding-right:12px; gap:4px; }
+/* celular: nome embaixo do ícone */
+@media (max-width:767px){
+	.fc-rail--rotulos-sempre .fc-rail__link, .fc-rail--rotulos-hover .fc-rail__link{
+		flex-direction:column; gap:2px; height:auto; min-width:72px; max-width:88px; padding:6px 4px;
+	}
+	.fc-rail--rotulos-sempre .fc-rail__icone, .fc-rail--rotulos-hover .fc-rail__icone{ width:28px; height:28px; flex-basis:28px; }
+	.fc-rail--rotulos-sempre .fc-rail__label, .fc-rail--rotulos-hover .fc-rail__label{
+		display:block; white-space:normal; text-align:center; font-size:10px; line-height:1.15; font-weight:500;
+	}
+	.fc-rail--rotulos-sempre .fc-rail__label em, .fc-rail--rotulos-hover .fc-rail__label em{ display:none; }
+	.fc-rail--rotulos-sempre .fc-rail__item.is-externo .fc-rail__label::after{ content:""; }
+	.fc-rail--rotulos-sempre ~ body, body:has(.fc-rail--rotulos-sempre){ padding-bottom:84px; }
+	body:has(.fc-rail--rotulos-sempre) .joinchat{ --bottom:96px; bottom:96px; }
+}
+/* ---- Menu superior "Portais Fedcorp" no painel do celular (menu vertical do Elementor):
+   o submenu fica sempre aberto, empilhado abaixo do item, em vez de abrir para o lado ---- */
+.elementor-nav-menu.sm-vertical li.fc-portais > ul.sub-menu{
+	display:block !important; position:static !important; top:auto !important; left:auto !important; right:auto !important;
+	width:auto !important; min-width:0 !important; max-width:none !important; max-height:none !important;
+	margin:4px 0 8px 14px !important; padding:0 !important; border-left:2px solid rgba(0,64,119,.25);
+	background:transparent !important; box-shadow:none !important; overflow:visible !important;
+}
+.elementor-nav-menu.sm-vertical li.fc-portais > a .sub-arrow{ display:none; }
+.elementor-nav-menu.sm-vertical li.fc-portais > a{ pointer-events:none; }
+.elementor-nav-menu.sm-vertical li.fc-portais__item > a{ font-size:.92em; font-weight:500; padding-top:8px; padding-bottom:8px; }
+.elementor-nav-menu.sm-vertical li.fc-portais > ul.sub-menu .scroll-up, .elementor-nav-menu.sm-vertical li.fc-portais > ul.sub-menu .scroll-down{ display:none !important; }
 @media print{ .fc-rail{ display:none !important; } }
 </style>
 	<?php
