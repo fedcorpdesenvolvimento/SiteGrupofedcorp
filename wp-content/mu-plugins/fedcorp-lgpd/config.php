@@ -47,6 +47,7 @@ function fedcorp_lgpd_plataformas() {
 		'fedcorp.store'               => 'Plataforma Comercial',
 		'multicalculofedcorp.com.br'  => 'Multicálculo de Condomínio',
 		'plataforma.web.segimob.com'  => 'Cálculo de Seguro Fiança',
+		'beneficiosocial.fedcorp.com.br' => 'Portal do Benefício Social (BAPS)',
 		'sinistro.grupofedcorp.com.br' => 'Sinistros Fedcorp',
 		'produtosfedcorp.com'         => 'Marketplace de Produtos',
 	) );

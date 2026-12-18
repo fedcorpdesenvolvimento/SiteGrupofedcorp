@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Fedcorp – Menu Lateral de Atalhos
  * Description: Barra lateral fixa com ícones (estilo "atalhos de serviços") e item "Portais Fedcorp" no menu do cabeçalho. No celular a barra vira inferior rolável.
- * Version:     1.5.0
+ * Version:     1.6.0
  * Author:      Grupo Fedcorp
  *
  * Instalação: copiar este arquivo para wp-content/mu-plugins/ (criar a pasta se não existir).
@@ -31,6 +31,7 @@ function fedcorp_menu_lateral_itens() {
 		array( 'url' => 'https://fedcorp.store/login',                           'label' => 'Plataforma Comercial',                     'icon' => 'store',      'portal' => 'Plataforma Comercial' ),
 		array( 'url' => 'https://multicalculofedcorp.com.br/',                   'label' => 'Multicálculo de Condomínio',               'icon' => 'calculator', 'portal' => 'Multicálculo de Condomínio' ),
 		array( 'url' => 'https://plataforma.web.segimob.com/auth/login/E04BC0B1-109E-495F-893E-0F3AD5AF2D16', 'label' => 'Cálculo de Seguro Fiança', 'icon' => 'key-percent', 'portal' => 'Seguro Fiança' ),
+		array( 'url' => 'https://beneficiosocial.fedcorp.com.br/',               'label' => 'Portal do Benefício Social (BAPS)',        'icon' => 'hand-heart', 'portal' => 'Portal do Benefício Social (BAPS)' ),
 		array( 'url' => 'https://sinistro.grupofedcorp.com.br/#login',           'label' => 'Sinistros Fedcorp',                        'icon' => 'alert-doc',  'portal' => 'Plataforma de Sinistros' ),
 
 		/* ============================================================
@@ -89,6 +90,7 @@ function fedcorp_menu_lateral_icone( $nome ) {
 		'store'           => '<path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5c0 1.4 1.1 2.5 2.7 2.5s2.6-1.1 2.6-2.5c0 1.4 1.1 2.5 2.7 2.5s2.7-1.1 2.7-2.5c0 1.4 1 2.5 2.6 2.5S20 10.9 20 9.5"/><path d="M5.5 12v8.5h13V12"/><path d="M10 20.5v-5h4v5"/>',
 		'alert-doc'       => '<path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5L13.5 3Z"/><path d="M13.5 3v5.5H19"/><path d="M12 11.5v4"/><path d="M12 18h.01"/>',
 		'chat'            => '<path d="M20.5 12c0 4.1-3.8 7.5-8.5 7.5-1.3 0-2.6-.3-3.7-.8L3.5 20l1.4-3.9A7 7 0 0 1 3.5 12C3.5 7.9 7.3 4.5 12 4.5s8.5 3.4 8.5 7.5Z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>',
+		'hand-heart'      => '<path d="M12 9.5c-1.6-2.6-5.5-2-5.5 1 0 2.2 3.2 4 5.5 5.8 2.3-1.8 5.5-3.6 5.5-5.8 0-3-3.9-3.6-5.5-1Z"/><path d="M3 15.5h2.5l3 2.2c.7.5 1.5.8 2.4.8h5.3c.9 0 1.6-.7 1.6-1.6s-.7-1.6-1.6-1.6H12"/><path d="M15 16.5l4.3-2.4c.9-.5 2-.1 2.4.8.4.8.1 1.8-.7 2.3L15.5 20c-.9.5-2 .7-3 .5L7.5 19.5"/><path d="M3 14v7"/>',
 	);
 	$d = isset( $p[ $nome ] ) ? $p[ $nome ] : $p['home'];
 	return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $d . '</svg>';
